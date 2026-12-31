@@ -131,10 +131,14 @@
       </div>
 
       <!-- Secondary Stats Row -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
           <span class="text-xs text-[var(--muted-foreground)]">Total Trades</span>
           <span id="statTotal" class="text-sm font-semibold tabular-nums">0</span>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between" title="No Trade days divided by total logged days">
+          <span class="text-xs text-[var(--muted-foreground)]">No Trade %</span>
+          <span id="statNoTradePct" class="text-sm font-semibold tabular-nums text-[var(--muted-foreground)]">0.0%</span>
         </div>
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
           <span class="text-xs text-[var(--muted-foreground)]">Profit Factor</span>
@@ -149,20 +153,9 @@
           <span id="statLossStreak" class="text-sm font-semibold tabular-nums text-[var(--error)]">0</span>
         </div>
       </div>
-
-      <!-- Equity Curve Chart -->
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Cumulative Net R Curve</span>
-          <span id="chartRangeLabel" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 trades</span>
-        </div>
-        <div id="equityChart" class="w-full h-44 flex items-center justify-center text-xs text-[var(--muted-foreground)]">
-          Log your first TP, SL, or BE below to plot the equity curve.
-        </div>
-      </div>
     </section>
 
-    <!-- MIDDLE: Fixed Risk : Reward Preset Buttons -->
+    <!-- Fixed Risk : Reward Preset Buttons -->
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3" aria-label="Risk Reward Settings">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -196,25 +189,42 @@
       </div>
     </section>
 
-    <!-- BOTTOM: SL / BE / TP Action Buttons -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Log Trade Result">
-      <button id="slBtn" class="action-btn flex flex-col items-center justify-center py-5 px-4 rounded-xl border-2 border-[var(--error)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+    <!-- Action Buttons: TP / SL / NO TRADE / BE -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Log Trade Result">
+      <button id="tpBtn" class="action-btn flex flex-col items-center justify-center py-5 px-3 rounded-xl border-2 border-[var(--success)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+        <span class="text-lg font-extrabold tracking-wide text-[var(--success)]">TP</span>
+        <span id="tpBtnSub" class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Take Profit (+2.00R)</span>
+        <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: T</span>
+      </button>
+
+      <button id="slBtn" class="action-btn flex flex-col items-center justify-center py-5 px-3 rounded-xl border-2 border-[var(--error)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
         <span class="text-lg font-extrabold tracking-wide text-[var(--error)]">SL</span>
         <span class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Stop Loss (-1.00R)</span>
         <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: S</span>
       </button>
 
-      <button id="beBtn" class="action-btn flex flex-col items-center justify-center py-5 px-4 rounded-xl border-2 border-[var(--warning)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+      <button id="ntBtn" class="action-btn flex flex-col items-center justify-center py-5 px-3 rounded-xl border-2 border-[var(--muted-foreground)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+        <span class="text-lg font-extrabold tracking-wide text-[var(--muted-foreground)]">NO TRADE</span>
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">No Trade Day</span>
+        <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: N</span>
+      </button>
+
+      <button id="beBtn" class="action-btn flex flex-col items-center justify-center py-5 px-3 rounded-xl border-2 border-[var(--warning)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
         <span class="text-lg font-extrabold tracking-wide text-[var(--warning)]">BE</span>
         <span class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Breakeven (0.00R)</span>
         <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: B</span>
       </button>
+    </section>
 
-      <button id="tpBtn" class="action-btn flex flex-col items-center justify-center py-5 px-4 rounded-xl border-2 border-[var(--success)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
-        <span class="text-lg font-extrabold tracking-wide text-[var(--success)]">TP</span>
-        <span id="tpBtnSub" class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Take Profit (+2.00R)</span>
-        <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: T</span>
-      </button>
+    <!-- Equity Curve Chart -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Cumulative Net R Curve</span>
+        <span id="chartRangeLabel" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 trades</span>
+      </div>
+      <div id="equityChart" class="w-full h-44 flex items-center justify-center text-xs text-[var(--muted-foreground)]">
+        Log your first TP, SL, NO TRADE, or BE above to plot the equity curve.
+      </div>
     </section>
 
     <!-- Outcome Strip + Trade History -->
@@ -354,11 +364,13 @@
         ['Net R', fmtR(s.netR)],
         ['Peak R', fmtR(s.peakR)],
         ['Win Rate', `${s.winRate.toFixed(1)}%`],
-        ['Wins / Losses / BE', `${s.wins}W / ${s.losses}L / ${s.bes}BE`],
+        ['Wins / Losses / BE / No Trade', `${s.wins}W / ${s.losses}L / ${s.bes}BE / ${s.noTrades}NT`],
+        ['No Trade %', `${s.noTradePct.toFixed(1)}% (${s.noTrades}/${s.totalDays} days)`],
         ['Expectancy', fmtR(s.expectancy)],
         ['MAX DRAWDOWN', s.maxDD > 0 ? `-${s.maxDD.toFixed(2)}R` : '0.00R'],
         ['Current Drawdown', s.currentDD > 0 ? `-${s.currentDD.toFixed(2)}R` : '0.00R'],
         ['Total Trades', s.total],
+        ['Total Days Logged', s.totalDays],
         ['Profit Factor', pfText],
         ['Best Win Streak', s.bestWinStreak],
         ['Max Loss Streak', s.maxLossStreak],
@@ -369,7 +381,13 @@
       let cum = 0;
       state.trades.forEach((t, i) => {
         cum += t.r;
-        rows.push([i + 1, t.type, `1:${t.rr}`, t.r.toFixed(2), cum.toFixed(2)]);
+        rows.push([
+          i + 1,
+          t.type === 'NT' ? 'NO TRADE' : t.type,
+          t.type === 'NT' ? '—' : `1:${t.rr}`,
+          t.type === 'NT' ? '0.00' : t.r.toFixed(2),
+          cum.toFixed(2)
+        ]);
       });
       return rows.map(r => r.join(',')).join('\n');
     }
@@ -380,7 +398,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'net-r-trading-result.csv';
+        a.download = 'yug-backtest-result.csv';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -404,6 +422,7 @@
       let wins = 0;
       let losses = 0;
       let bes = 0;
+      let noTrades = 0;
       let grossWinR = 0;
       let grossLossR = 0;
       let currWinStreak = 0;
@@ -413,6 +432,12 @@
       const curve = [0];
 
       state.trades.forEach(t => {
+        if (t.type === 'NT') {
+          noTrades++;
+          curve.push(netR);
+          return;
+        }
+
         netR += t.r;
         curve.push(netR);
         if (netR > peakR) peakR = netR;
@@ -438,7 +463,9 @@
         }
       });
 
-      const total = state.trades.length;
+      const totalDays = state.trades.length;
+      const total = wins + losses + bes;
+      const noTradePct = totalDays > 0 ? (noTrades / totalDays) * 100 : 0;
       const decided = wins + losses;
       const winRate = decided > 0 ? (wins / decided) * 100 : 0;
       const expectancy = total > 0 ? netR / total : 0;
@@ -446,7 +473,7 @@
       const currentDD = peakR - netR;
 
       return {
-        total, wins, losses, bes, netR, peakR, maxDD, currentDD,
+        total, totalDays, wins, losses, bes, noTrades, noTradePct, netR, peakR, maxDD, currentDD,
         winRate, expectancy, profitFactor, bestWinStreak, maxLossStreak, curve
       };
     }
@@ -494,7 +521,9 @@
               ? 'var(--success)'
               : state.trades[i - 1].type === 'SL'
                 ? 'var(--error)'
-                : 'var(--warning)';
+                : state.trades[i - 1].type === 'NT'
+                  ? 'var(--muted-foreground)'
+                  : 'var(--warning)';
             return `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.5" fill="${c}" />`;
           }).join('')
         : '';
@@ -529,7 +558,7 @@
 
       document.getElementById('statPeakR').textContent = `Peak: ${fmtR(s.peakR)}`;
       document.getElementById('statWinRate').textContent = `${s.winRate.toFixed(1)}%`;
-      document.getElementById('statWLB').textContent = `${s.wins}W / ${s.losses}L / ${s.bes}BE`;
+      document.getElementById('statWLB').textContent = `${s.wins}W / ${s.losses}L / ${s.bes}BE / ${s.noTrades}NT`;
 
       const expEl = document.getElementById('statExpectancy');
       expEl.textContent = fmtR(s.expectancy);
@@ -539,6 +568,7 @@
       document.getElementById('statCurrDD').textContent = s.currentDD > 0 ? `Current: -${s.currentDD.toFixed(2)}R` : 'Current: 0.00R';
 
       document.getElementById('statTotal').textContent = s.total;
+      document.getElementById('statNoTradePct').textContent = `${s.noTradePct.toFixed(1)}%`;
       document.getElementById('statPF').textContent =
         s.profitFactor === null ? '—' : s.profitFactor === Infinity ? '∞' : s.profitFactor.toFixed(2);
       document.getElementById('statWinStreak').textContent = s.bestWinStreak;
@@ -572,19 +602,20 @@
       // Chart
       renderChart(s.curve);
 
-      // Sequence Strip (last 24 trades)
+      // Sequence Strip (last 24 entries)
       const strip = document.getElementById('sequenceStrip');
       const recent = state.trades.slice(-24);
       strip.innerHTML = recent.map(t => {
-        const bg = t.type === 'TP' ? 'var(--success)' : t.type === 'SL' ? 'var(--error)' : 'var(--warning)';
-        const label = t.type === 'TP' ? 'W' : t.type === 'SL' ? 'L' : 'B';
-        return `<span title="${t.type} (${fmtR(t.r)})" class="inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold" style="background:${bg};color:var(--background);">${label}</span>`;
+        const bg = t.type === 'TP' ? 'var(--success)' : t.type === 'SL' ? 'var(--error)' : t.type === 'NT' ? 'var(--muted-foreground)' : 'var(--warning)';
+        const label = t.type === 'TP' ? 'W' : t.type === 'SL' ? 'L' : t.type === 'NT' ? 'N' : 'B';
+        const titleText = t.type === 'NT' ? 'NO TRADE (0.00R)' : `${t.type} (${fmtR(t.r)})`;
+        return `<span title="${titleText}" class="inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold" style="background:${bg};color:var(--background);">${label}</span>`;
       }).join('');
 
       // History Table (newest first)
       const tbody = document.getElementById('historyBody');
       if (state.trades.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[var(--muted-foreground)]">No trades logged yet. Click SL, BE, or TP above to start.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[var(--muted-foreground)]">No entries logged yet. Click TP, SL, NO TRADE, or BE above to start.</td></tr>';
         return;
       }
 
@@ -595,17 +626,20 @@
       }).reverse();
 
       tbody.innerHTML = enriched.map(t => {
-        const color = t.type === 'TP' ? 'var(--success)' : t.type === 'SL' ? 'var(--error)' : 'var(--warning)';
+        const color = t.type === 'TP' ? 'var(--success)' : t.type === 'SL' ? 'var(--error)' : t.type === 'NT' ? 'var(--muted-foreground)' : 'var(--warning)';
         const cumColor = t.cumR > 0 ? 'var(--success)' : t.cumR < 0 ? 'var(--error)' : 'var(--foreground)';
+        const resultLabel = t.type === 'NT' ? 'NO TRADE' : t.type;
+        const rrLabel = t.type === 'NT' ? '—' : `1:${t.rr}`;
+        const tradeRLabel = t.type === 'NT' ? '—' : fmtR(t.r);
         return `
           <tr>
             <td class="py-2 pr-3 tabular-nums text-[var(--muted-foreground)]">${t.num}</td>
-            <td class="py-2 px-3 font-bold" style="color:${color}">${t.type}</td>
-            <td class="py-2 px-3 tabular-nums text-[var(--muted-foreground)]">1:${t.rr}</td>
-            <td class="py-2 px-3 font-semibold tabular-nums" style="color:${color}">${fmtR(t.r)}</td>
+            <td class="py-2 px-3 font-bold" style="color:${color}">${resultLabel}</td>
+            <td class="py-2 px-3 tabular-nums text-[var(--muted-foreground)]">${rrLabel}</td>
+            <td class="py-2 px-3 font-semibold tabular-nums" style="color:${color}">${tradeRLabel}</td>
             <td class="py-2 px-3 font-semibold tabular-nums" style="color:${cumColor}">${fmtR(t.cumR)}</td>
             <td class="py-2 pl-3 text-right">
-              <button onclick="deleteTrade(${t.idx})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer px-1" title="Delete trade">✕</button>
+              <button onclick="deleteTrade(${t.idx})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer px-1" title="Delete entry">✕</button>
             </td>
           </tr>
         `;
@@ -631,6 +665,7 @@
 
     document.getElementById('tpBtn').addEventListener('click', () => addTrade('TP'));
     document.getElementById('slBtn').addEventListener('click', () => addTrade('SL'));
+    document.getElementById('ntBtn').addEventListener('click', () => addTrade('NT'));
     document.getElementById('beBtn').addEventListener('click', () => addTrade('BE'));
     document.getElementById('undoBtn').addEventListener('click', undoTrade);
     document.getElementById('resetBtn').addEventListener('click', resetAll);
@@ -713,6 +748,7 @@
       const k = e.key.toLowerCase();
       if (k === 't') addTrade('TP');
       if (k === 's') addTrade('SL');
+      if (k === 'n') addTrade('NT');
       if (k === 'b') addTrade('BE');
       if (k === 'z') undoTrade();
     });
