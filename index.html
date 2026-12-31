@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YUG BACKTEST</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b0f19;
+      --content: #0b0f19;
+      --card: #131a2a;
+      --border: #243047;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warning: #f59e0b;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f8fafc;
+        --content: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --foreground: #0f172a;
+        --muted-foreground: #64748b;
+        --primary: #2563eb;
+        --primary-foreground: #ffffff;
+        --secondary: #f1f5f9;
+        --secondary-foreground: #0f172a;
+        --success: #16a34a;
+        --error: #dc2626;
+        --warning: #d97706;
+      }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button:active { transform: scale(0.98); }
+    .rr-btn { transition: all 0.15s ease; }
+    .action-btn { transition: all 0.12s ease; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-4xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-[var(--foreground)]">YUG BACKTEST</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Pure R-multiple trading performance analyzer</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="expectancyBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-85 cursor-pointer">
+          Expectancy
+        </button>
+        <button id="exportBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          Download Result
+        </button>
+        <button id="undoBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-85 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" title="Undo last trade (Z)">
+          Undo
+        </button>
+        <button id="resetBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--error)] text-[var(--error)] bg-transparent hover:opacity-85 cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Expectancy Breakdown Panel -->
+    <section id="expectancyPanel" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-4 space-y-3" aria-label="Expectancy Breakdown">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Expectancy Calculator (Pure R)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Formula: E = (Win% × Avg Win R) − (Loss% × Avg Loss R)</p>
+        </div>
+        <button id="closeExpectancyBtn" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2 py-1">Close</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">Avg Win R</div>
+          <div id="expAvgWin" class="text-base font-bold tabular-nums text-[var(--success)] mt-0.5">0.00R</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">Avg Loss R</div>
+          <div id="expAvgLoss" class="text-base font-bold tabular-nums text-[var(--error)] mt-0.5">0.00R</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">10-Trade Proj.</div>
+          <div id="expProj10" class="text-base font-bold tabular-nums mt-0.5">0.00R</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">100-Trade Proj.</div>
+          <div id="expProj100" class="text-base font-bold tabular-nums mt-0.5">0.00R</div>
+        </div>
+      </div>
+      <div id="expFormulaLine" class="text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-[var(--foreground)] tabular-nums">
+        Log trades to see live expectancy calculation.
+      </div>
+    </section>
+
+    <!-- TOP: Performance Dashboard -->
+    <section class="space-y-3" aria-label="Performance Summary">
+      <!-- Primary KPI Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wide">Net R</div>
+          <div id="statNetR" class="text-2xl sm:text-3xl font-bold tabular-nums mt-1 text-[var(--foreground)]">0.00R</div>
+          <div id="statPeakR" class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">Peak: 0.00R</div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wide">Win Rate</div>
+          <div id="statWinRate" class="text-2xl sm:text-3xl font-bold tabular-nums mt-1 text-[var(--foreground)]">0.0%</div>
+          <div id="statWLB" class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">0W / 0L / 0BE</div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wide">Expectancy</div>
+          <div id="statExpectancy" class="text-2xl sm:text-3xl font-bold tabular-nums mt-1 text-[var(--foreground)]">0.00R</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">Avg R per trade</div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wide">MAX DRAWDOWN</div>
+          <div id="statMaxDD" class="text-2xl sm:text-3xl font-bold tabular-nums mt-1 text-[var(--error)]">0.00R</div>
+          <div id="statCurrDD" class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">Current: 0.00R</div>
+        </div>
+      </div>
+
+      <!-- Secondary Stats Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-xs text-[var(--muted-foreground)]">Total Trades</span>
+          <span id="statTotal" class="text-sm font-semibold tabular-nums">0</span>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-xs text-[var(--muted-foreground)]">Profit Factor</span>
+          <span id="statPF" class="text-sm font-semibold tabular-nums">—</span>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-xs text-[var(--muted-foreground)]">Best Win Streak</span>
+          <span id="statWinStreak" class="text-sm font-semibold tabular-nums text-[var(--success)]">0</span>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-xs text-[var(--muted-foreground)]">Max Loss Streak</span>
+          <span id="statLossStreak" class="text-sm font-semibold tabular-nums text-[var(--error)]">0</span>
+        </div>
+      </div>
+
+      <!-- Equity Curve Chart -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Cumulative Net R Curve</span>
+          <span id="chartRangeLabel" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 trades</span>
+        </div>
+        <div id="equityChart" class="w-full h-44 flex items-center justify-center text-xs text-[var(--muted-foreground)]">
+          Log your first TP, SL, or BE below to plot the equity curve.
+        </div>
+      </div>
+    </section>
+
+    <!-- MIDDLE: Fixed Risk : Reward Preset Buttons -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3" aria-label="Risk Reward Settings">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Fixed Risk : Reward</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Select your fixed target R multiple for the next TP</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-[var(--muted-foreground)]">Active:</span>
+          <span id="activeRRBadge" class="px-2.5 py-1 rounded-md font-bold tabular-nums bg-[var(--primary)] text-[var(--primary-foreground)]">1 : 2.0</span>
+          <span id="breakevenWRBadge" class="px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums" title="Minimum win rate needed to break even at this R:R">BE WR: 33.3%</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-rr="1" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 1</button>
+        <button data-rr="1.5" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 1.5</button>
+        <button data-rr="2" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 2</button>
+        <button data-rr="2.5" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 2.5</button>
+        <button data-rr="3" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 3</button>
+        <button data-rr="4" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 4</button>
+        <button data-rr="5" class="rr-btn px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums">1 : 5</button>
+
+        <div class="flex items-center gap-1.5 ml-auto">
+          <label for="customRR" class="text-xs text-[var(--muted-foreground)]">Custom 1:</label>
+          <input id="customRR" type="number" step="0.1" min="0.1" max="50" placeholder="2.0"
+            class="w-20 px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <button id="applyCustomRR" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 cursor-pointer">
+            Set
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM: SL / BE / TP Action Buttons -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Log Trade Result">
+      <button id="slBtn" class="action-btn flex flex-col items-center justify-center py-5 px-4 rounded-xl border-2 border-[var(--error)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+        <span class="text-lg font-extrabold tracking-wide text-[var(--error)]">SL</span>
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Stop Loss (-1.00R)</span>
+        <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: S</span>
+      </button>
+
+      <button id="beBtn" class="action-btn flex flex-col items-center justify-center py-5 px-4 rounded-xl border-2 border-[var(--warning)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+        <span class="text-lg font-extrabold tracking-wide text-[var(--warning)]">BE</span>
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Breakeven (0.00R)</span>
+        <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: B</span>
+      </button>
+
+      <button id="tpBtn" class="action-btn flex flex-col items-center justify-center py-5 px-4 rounded-xl border-2 border-[var(--success)] bg-[var(--card)] hover:opacity-90 cursor-pointer group">
+        <span class="text-lg font-extrabold tracking-wide text-[var(--success)]">TP</span>
+        <span id="tpBtnSub" class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 tabular-nums">Take Profit (+2.00R)</span>
+        <span class="text-xs text-[var(--muted-foreground)] opacity-70 mt-0.5">Shortcut: T</span>
+      </button>
+    </section>
+
+    <!-- Outcome Strip + Trade History -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Trade History</h2>
+        <div id="sequenceStrip" class="flex flex-wrap items-center gap-1"></div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-medium">#</th>
+              <th class="py-2 px-3 font-medium">Result</th>
+              <th class="py-2 px-3 font-medium">Fixed R:R</th>
+              <th class="py-2 px-3 font-medium">Trade R</th>
+              <th class="py-2 px-3 font-medium">Cumulative R</th>
+              <th class="py-2 pl-3 text-right font-medium">Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-[var(--border)]">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-[var(--muted-foreground)]">No trades logged yet. Click SL, BE, or TP above to start.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Export / Download Result Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Download Result">
+    <div class="w-full max-w-lg bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Result Ready (CSV)</h3>
+        <button id="closeExportModalBtn" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2 py-1">✕</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        If your browser blocks automatic file downloads in this preview, use <strong>Copy Result</strong> below or select all and copy.
+      </p>
+      <textarea id="exportTextarea" readonly rows="10"
+        class="w-full text-xs font-mono p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none"></textarea>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <span id="copyStatus" class="text-xs text-[var(--success)] mr-auto hidden">Copied!</span>
+        <button id="copyResultBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 cursor-pointer">
+          Copy Result
+        </button>
+        <button id="modalDownloadBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+          Save .CSV File
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'net_r_analyzer_state_v1';
+
+    let state = {
+      rr: 2,
+      trades: [] // { id, type: 'TP'|'SL'|'BE', rr: number, r: number, ts: number }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.rr === 'number' && Array.isArray(parsed.trades)) {
+            state = parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function fmtR(val, showPlus = true) {
+      const sign = showPlus && val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(2)}R`;
+    }
+
+    function setRR(val) {
+      const num = parseFloat(val);
+      if (!isFinite(num) || num <= 0) return;
+      state.rr = Math.round(num * 100) / 100;
+      saveState();
+      render();
+    }
+
+    function addTrade(type) {
+      let r = 0;
+      if (type === 'TP') r = state.rr;
+      if (type === 'SL') r = -1;
+      state.trades.push({
+        id: Date.now() + Math.random(),
+        type,
+        rr: state.rr,
+        r,
+        ts: Date.now()
+      });
+      saveState();
+      render();
+    }
+
+    function undoTrade() {
+      if (state.trades.length === 0) return;
+      state.trades.pop();
+      saveState();
+      render();
+    }
+
+    function deleteTrade(index) {
+      state.trades.splice(index, 1);
+      saveState();
+      render();
+    }
+
+    function resetAll() {
+      if (state.trades.length === 0) return;
+      if (!confirm('Reset all logged trades? This cannot be undone.')) return;
+      state.trades = [];
+      saveState();
+      render();
+    }
+
+    function buildCSVText() {
+      const s = computeStats();
+      const pfText = s.profitFactor === null ? 'N/A' : s.profitFactor === Infinity ? 'Infinite' : s.profitFactor.toFixed(2);
+      const rows = [
+        ['PERFORMANCE SUMMARY'],
+        ['Net R', fmtR(s.netR)],
+        ['Peak R', fmtR(s.peakR)],
+        ['Win Rate', `${s.winRate.toFixed(1)}%`],
+        ['Wins / Losses / BE', `${s.wins}W / ${s.losses}L / ${s.bes}BE`],
+        ['Expectancy', fmtR(s.expectancy)],
+        ['MAX DRAWDOWN', s.maxDD > 0 ? `-${s.maxDD.toFixed(2)}R` : '0.00R'],
+        ['Current Drawdown', s.currentDD > 0 ? `-${s.currentDD.toFixed(2)}R` : '0.00R'],
+        ['Total Trades', s.total],
+        ['Profit Factor', pfText],
+        ['Best Win Streak', s.bestWinStreak],
+        ['Max Loss Streak', s.maxLossStreak],
+        [],
+        ['TRADE HISTORY'],
+        ['#', 'Result', 'R:R', 'Trade R', 'Cumulative R']
+      ];
+      let cum = 0;
+      state.trades.forEach((t, i) => {
+        cum += t.r;
+        rows.push([i + 1, t.type, `1:${t.rr}`, t.r.toFixed(2), cum.toFixed(2)]);
+      });
+      return rows.map(r => r.join(',')).join('\n');
+    }
+
+    function triggerFileDownload(csv) {
+      try {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'net-r-trading-result.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) {}
+    }
+
+    function exportCSV() {
+      if (state.trades.length === 0) return;
+      const csv = buildCSVText();
+      document.getElementById('exportTextarea').value = csv;
+      document.getElementById('copyStatus').classList.add('hidden');
+      document.getElementById('exportModal').classList.remove('hidden');
+      triggerFileDownload(csv);
+    }
+
+    function computeStats() {
+      let netR = 0;
+      let peakR = 0;
+      let maxDD = 0;
+      let wins = 0;
+      let losses = 0;
+      let bes = 0;
+      let grossWinR = 0;
+      let grossLossR = 0;
+      let currWinStreak = 0;
+      let bestWinStreak = 0;
+      let currLossStreak = 0;
+      let maxLossStreak = 0;
+      const curve = [0];
+
+      state.trades.forEach(t => {
+        netR += t.r;
+        curve.push(netR);
+        if (netR > peakR) peakR = netR;
+        const dd = peakR - netR;
+        if (dd > maxDD) maxDD = dd;
+
+        if (t.type === 'TP') {
+          wins++;
+          grossWinR += t.r;
+          currWinStreak++;
+          currLossStreak = 0;
+          if (currWinStreak > bestWinStreak) bestWinStreak = currWinStreak;
+        } else if (t.type === 'SL') {
+          losses++;
+          grossLossR += Math.abs(t.r);
+          currLossStreak++;
+          currWinStreak = 0;
+          if (currLossStreak > maxLossStreak) maxLossStreak = currLossStreak;
+        } else {
+          bes++;
+          currWinStreak = 0;
+          currLossStreak = 0;
+        }
+      });
+
+      const total = state.trades.length;
+      const decided = wins + losses;
+      const winRate = decided > 0 ? (wins / decided) * 100 : 0;
+      const expectancy = total > 0 ? netR / total : 0;
+      const profitFactor = grossLossR > 0 ? (grossWinR / grossLossR) : (grossWinR > 0 ? Infinity : null);
+      const currentDD = peakR - netR;
+
+      return {
+        total, wins, losses, bes, netR, peakR, maxDD, currentDD,
+        winRate, expectancy, profitFactor, bestWinStreak, maxLossStreak, curve
+      };
+    }
+
+    function renderChart(curve) {
+      const container = document.getElementById('equityChart');
+      const count = curve.length - 1;
+      document.getElementById('chartRangeLabel').textContent = `${count} trade${count === 1 ? '' : 's'}`;
+
+      if (count === 0) {
+        container.innerHTML = '<span>Log your first TP, SL, or BE below to plot the equity curve.</span>';
+        return;
+      }
+
+      const w = 720;
+      const h = 160;
+      const padL = 44;
+      const padR = 14;
+      const padT = 14;
+      const padB = 20;
+
+      let minY = Math.min(...curve, 0);
+      let maxY = Math.max(...curve, 0);
+      if (minY === maxY) {
+        minY -= 1;
+        maxY += 1;
+      }
+      const rangeY = maxY - minY;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const xPos = i => padL + (i / count) * plotW;
+      const yPos = v => padT + plotH - ((v - minY) / rangeY) * plotH;
+
+      const zeroY = yPos(0);
+      const pts = curve.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+      const areaPts = `${xPos(0).toFixed(1)},${zeroY.toFixed(1)} ${pts} ${xPos(count).toFixed(1)},${zeroY.toFixed(1)}`;
+      const isPositive = curve[curve.length - 1] >= 0;
+      const strokeVar = isPositive ? 'var(--success)' : 'var(--error)';
+
+      const circles = curve.length <= 40
+        ? curve.map((v, i) => {
+            if (i === 0) return '';
+            const c = state.trades[i - 1].type === 'TP'
+              ? 'var(--success)'
+              : state.trades[i - 1].type === 'SL'
+                ? 'var(--error)'
+                : 'var(--warning)';
+            return `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.5" fill="${c}" />`;
+          }).join('')
+        : '';
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+          <!-- Zero Baseline -->
+          <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${w - padR}" y2="${zeroY.toFixed(1)}"
+            stroke="var(--border)" stroke-dasharray="4 4" stroke-width="1.2" />
+          <text x="${padL - 6}" y="${(zeroY + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="11">0R</text>
+          <text x="${padL - 6}" y="${(padT + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="11">${maxY.toFixed(1)}R</text>
+          <text x="${padL - 6}" y="${(padT + plotH + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="11">${minY.toFixed(1)}R</text>
+
+          <!-- Shaded Area -->
+          <polygon points="${areaPts}" fill="${strokeVar}" fill-opacity="0.12" />
+
+          <!-- Line -->
+          <polyline fill="none" stroke="${strokeVar}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />
+
+          ${circles}
+        </svg>
+      `;
+    }
+
+    function render() {
+      const s = computeStats();
+
+      // KPIs
+      const netREl = document.getElementById('statNetR');
+      netREl.textContent = fmtR(s.netR);
+      netREl.style.color = s.netR > 0 ? 'var(--success)' : s.netR < 0 ? 'var(--error)' : 'var(--foreground)';
+
+      document.getElementById('statPeakR').textContent = `Peak: ${fmtR(s.peakR)}`;
+      document.getElementById('statWinRate').textContent = `${s.winRate.toFixed(1)}%`;
+      document.getElementById('statWLB').textContent = `${s.wins}W / ${s.losses}L / ${s.bes}BE`;
+
+      const expEl = document.getElementById('statExpectancy');
+      expEl.textContent = fmtR(s.expectancy);
+      expEl.style.color = s.expectancy > 0 ? 'var(--success)' : s.expectancy < 0 ? 'var(--error)' : 'var(--foreground)';
+
+      document.getElementById('statMaxDD').textContent = s.maxDD > 0 ? `-${s.maxDD.toFixed(2)}R` : '0.00R';
+      document.getElementById('statCurrDD').textContent = s.currentDD > 0 ? `Current: -${s.currentDD.toFixed(2)}R` : 'Current: 0.00R';
+
+      document.getElementById('statTotal').textContent = s.total;
+      document.getElementById('statPF').textContent =
+        s.profitFactor === null ? '—' : s.profitFactor === Infinity ? '∞' : s.profitFactor.toFixed(2);
+      document.getElementById('statWinStreak').textContent = s.bestWinStreak;
+      document.getElementById('statLossStreak').textContent = s.maxLossStreak;
+
+      // Undo & Download button state
+      document.getElementById('undoBtn').disabled = state.trades.length === 0;
+      document.getElementById('exportBtn').disabled = state.trades.length === 0;
+
+      // R:R controls
+      const rrDisplay = Number.isInteger(state.rr) ? state.rr.toFixed(1) : state.rr.toString();
+      document.getElementById('activeRRBadge').textContent = `1 : ${rrDisplay}`;
+      const beWr = (1 / (1 + state.rr)) * 100;
+      document.getElementById('breakevenWRBadge').textContent = `BE WR: ${beWr.toFixed(1)}%`;
+      document.getElementById('tpBtnSub').textContent = `Take Profit (+${state.rr.toFixed(2)}R)`;
+
+      document.querySelectorAll('.rr-btn').forEach(btn => {
+        const val = parseFloat(btn.dataset.rr);
+        const active = Math.abs(val - state.rr) < 0.001;
+        if (active) {
+          btn.style.background = 'var(--primary)';
+          btn.style.color = 'var(--primary-foreground)';
+          btn.style.borderColor = 'var(--primary)';
+        } else {
+          btn.style.background = 'var(--background)';
+          btn.style.color = 'var(--foreground)';
+          btn.style.borderColor = 'var(--border)';
+        }
+      });
+
+      // Chart
+      renderChart(s.curve);
+
+      // Sequence Strip (last 24 trades)
+      const strip = document.getElementById('sequenceStrip');
+      const recent = state.trades.slice(-24);
+      strip.innerHTML = recent.map(t => {
+        const bg = t.type === 'TP' ? 'var(--success)' : t.type === 'SL' ? 'var(--error)' : 'var(--warning)';
+        const label = t.type === 'TP' ? 'W' : t.type === 'SL' ? 'L' : 'B';
+        return `<span title="${t.type} (${fmtR(t.r)})" class="inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold" style="background:${bg};color:var(--background);">${label}</span>`;
+      }).join('');
+
+      // History Table (newest first)
+      const tbody = document.getElementById('historyBody');
+      if (state.trades.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[var(--muted-foreground)]">No trades logged yet. Click SL, BE, or TP above to start.</td></tr>';
+        return;
+      }
+
+      let running = 0;
+      const enriched = state.trades.map((t, idx) => {
+        running += t.r;
+        return { ...t, idx, num: idx + 1, cumR: running };
+      }).reverse();
+
+      tbody.innerHTML = enriched.map(t => {
+        const color = t.type === 'TP' ? 'var(--success)' : t.type === 'SL' ? 'var(--error)' : 'var(--warning)';
+        const cumColor = t.cumR > 0 ? 'var(--success)' : t.cumR < 0 ? 'var(--error)' : 'var(--foreground)';
+        return `
+          <tr>
+            <td class="py-2 pr-3 tabular-nums text-[var(--muted-foreground)]">${t.num}</td>
+            <td class="py-2 px-3 font-bold" style="color:${color}">${t.type}</td>
+            <td class="py-2 px-3 tabular-nums text-[var(--muted-foreground)]">1:${t.rr}</td>
+            <td class="py-2 px-3 font-semibold tabular-nums" style="color:${color}">${fmtR(t.r)}</td>
+            <td class="py-2 px-3 font-semibold tabular-nums" style="color:${cumColor}">${fmtR(t.cumR)}</td>
+            <td class="py-2 pl-3 text-right">
+              <button onclick="deleteTrade(${t.idx})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer px-1" title="Delete trade">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Event Bindings
+    document.querySelectorAll('.rr-btn').forEach(btn => {
+      btn.addEventListener('click', () => setRR(btn.dataset.rr));
+    });
+
+    document.getElementById('applyCustomRR').addEventListener('click', () => {
+      const val = document.getElementById('customRR').value;
+      if (val) setRR(val);
+    });
+
+    document.getElementById('customRR').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const val = e.target.value;
+        if (val) setRR(val);
+      }
+    });
+
+    document.getElementById('tpBtn').addEventListener('click', () => addTrade('TP'));
+    document.getElementById('slBtn').addEventListener('click', () => addTrade('SL'));
+    document.getElementById('beBtn').addEventListener('click', () => addTrade('BE'));
+    document.getElementById('undoBtn').addEventListener('click', undoTrade);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+    document.getElementById('expectancyBtn').addEventListener('click', () => {
+      const panel = document.getElementById('expectancyPanel');
+      panel.classList.toggle('hidden');
+      updateExpectancyPanel();
+    });
+
+    document.getElementById('closeExpectancyBtn').addEventListener('click', () => {
+      document.getElementById('expectancyPanel').classList.add('hidden');
+    });
+
+    document.getElementById('closeExportModalBtn').addEventListener('click', () => {
+      document.getElementById('exportModal').classList.add('hidden');
+    });
+
+    document.getElementById('exportModal').addEventListener('click', e => {
+      if (e.target.id === 'exportModal') {
+        document.getElementById('exportModal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('modalDownloadBtn').addEventListener('click', () => {
+      triggerFileDownload(document.getElementById('exportTextarea').value);
+    });
+
+    document.getElementById('copyResultBtn').addEventListener('click', () => {
+      const ta = document.getElementById('exportTextarea');
+      ta.select();
+      const status = document.getElementById('copyStatus');
+      const showCopied = () => {
+        status.classList.remove('hidden');
+        setTimeout(() => status.classList.add('hidden'), 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ta.value).then(showCopied).catch(() => {
+          document.execCommand('copy');
+          showCopied();
+        });
+      } else {
+        document.execCommand('copy');
+        showCopied();
+      }
+    });
+
+    function updateExpectancyPanel() {
+      const s = computeStats();
+      const wins = state.trades.filter(t => t.type === 'TP');
+      const losses = state.trades.filter(t => t.type === 'SL');
+      const avgWin = wins.length > 0 ? wins.reduce((a, b) => a + b.r, 0) / wins.length : 0;
+      const avgLoss = losses.length > 0 ? Math.abs(losses.reduce((a, b) => a + b.r, 0) / losses.length) : 0;
+
+      document.getElementById('expAvgWin').textContent = fmtR(avgWin);
+      document.getElementById('expAvgLoss').textContent = avgLoss > 0 ? `-${avgLoss.toFixed(2)}R` : '0.00R';
+
+      const proj10 = s.expectancy * 10;
+      const proj100 = s.expectancy * 100;
+      const p10El = document.getElementById('expProj10');
+      const p100El = document.getElementById('expProj100');
+      p10El.textContent = fmtR(proj10);
+      p100El.textContent = fmtR(proj100);
+      p10El.style.color = proj10 > 0 ? 'var(--success)' : proj10 < 0 ? 'var(--error)' : 'var(--foreground)';
+      p100El.style.color = proj100 > 0 ? 'var(--success)' : proj100 < 0 ? 'var(--error)' : 'var(--foreground)';
+
+      const formulaEl = document.getElementById('expFormulaLine');
+      if (s.total === 0) {
+        formulaEl.textContent = 'Log trades to see live expectancy calculation.';
+      } else {
+        const winPct = (s.wins / s.total) * 100;
+        const lossPct = (s.losses / s.total) * 100;
+        formulaEl.textContent = `E = (${winPct.toFixed(1)}% × ${avgWin.toFixed(2)}R) − (${lossPct.toFixed(1)}% × ${avgLoss.toFixed(2)}R) = ${fmtR(s.expectancy)} / trade`;
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+      if (k === 't') addTrade('TP');
+      if (k === 's') addTrade('SL');
+      if (k === 'b') addTrade('BE');
+      if (k === 'z') undoTrade();
+    });
+
+    const origRender = render;
+    render = function() {
+      origRender();
+      updateExpectancyPanel();
+    };
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
